@@ -1,0 +1,48 @@
+workflows:
+  # Built and verified locally against Flutter 3.50.4 (Dart 3.14.4),
+  # which is required by package:cupertino_ui/cupertino_ui.dart.
+  ios-simulator-build:
+    name: iOS Simulator Build (Appetize.io Ready)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install Flutter dependencies
+        script: flutter pub get
+      - name: Run static analysis
+        script: flutter analyze
+      - name: Run unit and widget tests
+        script: flutter test
+      - name: Build iOS Simulator bundle
+        script: flutter build ios --debug --simulator
+      - name: Package Runner.app for Appetize.io
+        script: |
+          cd build/ios/iphonesimulator
+          zip -r Runner-simulator.zip Runner.app
+    artifacts:
+      - build/ios/iphonesimulator/Runner-simulator.zip
+      - /tmp/xcodebuild_logs/*.log
+
+  ios-unsigned-device:
+    name: iOS Unsigned Device Build Verification
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install Flutter dependencies
+        script: flutter pub get
+      - name: Run static analysis
+        script: flutter analyze
+      - name: Run unit and widget tests
+        script: flutter test
+      - name: Build unsigned iOS device bundle
+        script: flutter build ios --debug --no-codesign
+    artifacts:
+      - build/ios/iphoneos/**/*.app
+      - /tmp/xcodebuild_logs/*.log
